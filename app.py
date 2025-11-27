@@ -226,18 +226,27 @@ if st.session_state.logged_in:
                 )
 
                 grouped = sdf.groupby(['AREA_PSA', 'ZONA_RESTR'])['KMQ'].sum().unstack().fillna(0)
+
                 colori_zone = {'I': '#4E7824', 'II': '#C9D787', 'III': '#7D945D'}
                 zone_order = ['I', 'II', 'III']
-                aree = grouped.index.tolist()
+
+                # Filtra solo le aree attese e presenti nei dati
+                area_expected = ['PL', 'CL', 'CA']
+                aree = [a for a in area_expected if a in grouped.index]
+
+                # Seleziona solo le righe con le aree effettivamente presenti
+                grouped = grouped.loc[aree]
 
                 def crea_fig(labels_prefix, lang):
                     fig, axes = plt.subplots(1, len(aree), figsize=(20, 6), facecolor='#F2F6ED')
                     if len(aree) == 1:
                         axes = [axes]
                     for i, area in enumerate(aree):
-                        valori = grouped.loc[area, zone_order]
-                        vals = [val for val in valori if val > 0]
-                        zones = [z for z in zone_order if valori[z] > 0]
+                        # Usa solo le zone effettivamente presenti
+                        zone_presenti = [z for z in zone_order if z in grouped.columns]
+                        valori = grouped.loc[area, zone_presenti]
+                        vals = [valori[z] for z in zone_presenti if valori[z] > 0]
+                        zones = [z for z in zone_presenti if valori[z] > 0]
                         colors = [colori_zone[z] for z in zones]
                         labels = [f"{labels_prefix} {z}:\n{valori[z]:.1f} km²" for z in zones]
                         wedges, texts = axes[i].pie(
