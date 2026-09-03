@@ -161,6 +161,7 @@ if st.session_state.logged_in:
             lista_PL = ['PIEMONTE','LIGURIA','LOMBARDIA','EMILIA ROMAGNA','TOSCANA']
             lista_CL = ['CALABRIA']
             lista_CA = ['CAMPANIA','BASILICATA']
+            lista_LA = ['LAZIO']
             zone_no_area = item_zonazione.layers[0].query(where="AREA_PSA=Null", out_fields="*", out_sr=4326, as_df=True)
             count = 0
             for fid, regione in zip(zone_no_area['FID'], zone_no_area['REGIONE']):
@@ -170,6 +171,8 @@ if st.session_state.logged_in:
                     area = 'CL'
                 elif regione in lista_CA:
                     area = 'CA'
+                elif regione in lista_LA:
+                    area = 'LA'
                 else:
                     continue
                 item_zonazione.layers[0].calculate(where=f"FID = '{fid}'", calc_expression={"field":"AREA_PSA", "value":area})
@@ -231,7 +234,7 @@ if st.session_state.logged_in:
                 zone_order = ['I', 'II', 'III']
 
                 # Filtra solo le aree attese e presenti nei dati
-                area_expected = ['PL', 'CL', 'CA']
+                area_expected = ['PL', 'CL', 'CA', 'LA']
                 aree = [a for a in area_expected if a in grouped.index]
 
                 # Seleziona solo le righe con le aree effettivamente presenti
