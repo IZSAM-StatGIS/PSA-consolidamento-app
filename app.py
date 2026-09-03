@@ -312,7 +312,7 @@ if st.session_state.logged_in:
             with tab3:
                 st.markdown("""
                 <p style='font-size: 16px;'>
-                Questa sezione consente di caricare il regolamento UE aggiornato per la zonazione PSA.
+                Questa sezione consente di caricare i regolamenti UE aggiornati per la zonazione PSA.
                 </p>
                 """, unsafe_allow_html=True)
 
@@ -342,3 +342,28 @@ if st.session_state.logged_in:
                         except Exception as e:
                             st.error(f"❌ Errore durante il caricamento: {e}")
 
+                uploaded_file_inf_it = st.file_uploader("Carica il file del regolamento per le zone infette in italiano", type=["pdf"])
+                if uploaded_file_inf_it is not None:
+                    with open("regolamento_psa_inf_IT.pdf", "wb") as f:
+                        f.write(uploaded_file_inf_it.getbuffer())
+                    if st.button("Carica file INF IT"):
+                        try:
+                            item = st.session_state.gis.content.get("bc752d350b1d46a08fa169133bd63c89")
+                            item.update(data="regolamento_psa_inf_IT.pdf")
+                            os.remove("regolamento_psa_inf_IT.pdf")
+                            st.success("✔️ File per le zone infette in italiano aggiornato con successo su ArcGIS Online!")
+                        except Exception as e:
+                            st.error(f"❌ Errore durante il caricamento: {e}")
+
+                uploaded_file_inf_en = st.file_uploader("Carica il file del regolamento per le zone infette in inglese", type=["pdf"])
+                if uploaded_file_inf_en is not None:
+                    with open("regolamento_psa_inf_EN.pdf", "wb") as f:
+                        f.write(uploaded_file_inf_en.getbuffer())
+                    if st.button("Carica file INF EN"):
+                        try:
+                            item = st.session_state.gis.content.get("fdbd20ece664481dadc205539a47a647")
+                            item.update(data="regolamento_psa_inf_EN.pdf")
+                            os.remove("regolamento_psa_inf_EN.pdf")
+                            st.success("✔️ File per le zone infette in inglese aggiornato con successo su ArcGIS Online!")
+                        except Exception as e:
+                            st.error(f"❌ Errore durante il caricamento: {e}")
