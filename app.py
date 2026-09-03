@@ -96,7 +96,7 @@ if st.session_state.logged_in:
 
             # === FIX SIGLA PROVINCIA ===
             st.markdown("*🧩 Verifica sigla provincia mancante...*")
-            zone_no_sigla = item_zonazione.layers[0].query(where="PROV=Null", out_fields="*", out_sr=4326, as_df=True)
+            zone_no_sigla = item_zonazione.layers[0].query(where="PROV IS NULL", out_fields="*", out_sr=4326, as_df=True)
             if len(zone_no_sigla) == 0:
                 st.markdown('<span style="color:#1f77b4">✔️ Nessuna sigla da aggiornare</span>', unsafe_allow_html=True)
             else:
