@@ -113,6 +113,32 @@ if st.session_state.logged_in:
                     )
                 st.markdown(f'<span style="color:green">✔️ Aggiornate le sigle provincia per {len(comuni)} comuni</span>', unsafe_allow_html=True)
 
+            # === NORMALIZZAZIONE SIGLE PROVINCIALI ===
+            st.markdown("*🧹 Normalizzazione sigle provinciali...*")
+
+            prov_da_verificare = item_zonazione.layers[0].query(
+                where="PROV IS NOT NULL",
+                out_fields="PROV",
+                return_geometry=False,
+                return_distinct_values=True,
+                as_df=True
+            )
+
+            count = 0
+            for sigla in prov_da_verificare["PROV"]:
+                sigla_pulita = sigla.strip().upper()
+                if sigla != sigla_pulita:
+                    item_zonazione.layers[0].calculate(
+                        where=f"PROV = '{sigla}'",
+                        calc_expression={"field": "PROV", "value": sigla_pulita}
+                    )
+                    count += 1
+
+            if count == 0:
+                st.markdown('<span style="color:#1f77b4">✔️ Nessuna sigla da normalizzare</span>', unsafe_allow_html=True)
+            else:
+                st.markdown(f'<span style="color:green">✔️ Normalizzate {count} sigle provinciali distinte</span>', unsafe_allow_html=True)
+
             # === INSERIMENTO NUOVE PROVINCE ===
             st.markdown("*🆕 Ricerca nuove province...*")
             prov_zonazione = item_zonazione.layers[0].query(where="1=1", out_fields="REGIONE, PROV", return_geometry=False, return_distinct_values=True, as_df=True)
@@ -134,16 +160,26 @@ if st.session_state.logged_in:
                 new_lim['DATA'] = data_str
                 new_lim['KMQ'] = None
                 new_lim = new_lim.reindex(columns=['REGIONE', 'PROVINCIA', 'PROV', 'COMUNE', 'ISTAT', 'ZONA_RESTR','AREA_PSA', 'ORIGINE', 'DATA', 'KMQ', 'Shape__Area', 'Shape__Length','SHAPE'])
-                item_zonazione.layers[0].edit_features(adds=new_lim)
-                new_prov = new_lim[['REGIONE','PROV']].drop_duplicates().reset_index(drop=True)
+                if not new_lim.empty:
+                    item_zonazione.layers[0].edit_features(adds=new_lim)
+                    st.markdown(f'<span style="color:green">✔️ Aggiunti {len(new_lim)} comuni LIM</span>', unsafe_allow_html=True)
+                else:
+                    st.markdown('<span style="color:#1f77b4">✔️ Nessun nuovo comune LIM da aggiungere</span>', unsafe_allow_html=True)
+
+                new_prov = prov_zonazione.loc[
+                    prov_zonazione['PROV'].isin(nuove_province),
+                    ['REGIONE', 'PROV']
+                ].drop_duplicates().reset_index(drop=True)
+
                 item_tabella_prov.tables[0].edit_features(adds=new_prov)
+
                 st.markdown(f'<span style="color:green">✔️ Aggiunte nuove province: {", ".join(nuove_province)}</span>', unsafe_allow_html=True)
             else:
                 st.markdown('<span style="color:#1f77b4">✔️ Nessuna nuova provincia trovata</span>', unsafe_allow_html=True)
 
             # === CALCOLO KMQ ===
             st.markdown("*📏 Ricalcolo campo KMQ...*")
-            zone_no_kmq = item_zonazione.layers[0].query(where="KMQ=Null", out_fields="*", out_sr=32632, as_df=True)
+            zone_no_kmq = item_zonazione.layers[0].query(where="KMQ IS NULL", out_fields="*", out_sr=32632, as_df=True)
             if len(zone_no_kmq) == 0:
                 st.markdown('<span style="color:#1f77b4">✔️ Tutte le zone hanno KMQ valorizzato</span>', unsafe_allow_html=True)
             else:
@@ -162,7 +198,7 @@ if st.session_state.logged_in:
             lista_CL = ['CALABRIA']
             lista_CA = ['CAMPANIA','BASILICATA']
             lista_LA = ['LAZIO']
-            zone_no_area = item_zonazione.layers[0].query(where="AREA_PSA=Null", out_fields="*", out_sr=4326, as_df=True)
+            zone_no_area = item_zonazione.layers[0].query(where="AREA_PSA IS NULL", out_fields="*", out_sr=4326, as_df=True)
             count = 0
             for fid, regione in zip(zone_no_area['FID'], zone_no_area['REGIONE']):
                 if regione in lista_PL:
@@ -241,7 +277,7 @@ if st.session_state.logged_in:
                 grouped = grouped.loc[aree]
 
                 def crea_fig(labels_prefix, lang):
-                    fig, axes = plt.subplots(1, len(aree), figsize=(20, 6), facecolor='#F2F6ED')
+                    fig, axes = plt.subplots(1, len(aree), figsize=(20, 6), facecolor='#EFF4E7')
                     if len(aree) == 1:
                         axes = [axes]
                     for i, area in enumerate(aree):
